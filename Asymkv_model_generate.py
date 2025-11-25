@@ -54,9 +54,10 @@ def asymkv_model_generate(prompt,path,device='cuda'):
             tokenizer.pad_token_id = 0
     model = model.eval()
     enable_asymkv_attention(path,model)
+    recent_size=1024
     kv_cache=AsymKVCache(
         start_size=32,
-        recent_size=1024,
+        recent_size=recent_size,
         k_seq_dim=2,
         v_seq_dim=2,
     )
@@ -141,15 +142,14 @@ def asymkv_model_generate(prompt,path,device='cuda'):
                     hessian_diagnoal=None
                 else:
                     hessian_diagnoal=hessian_diagnoal_local
-        else:
-            with torch.no_grad():
-                outputs = model(
-                                input_ids,
-                                past_key_values=past_key_values,
-                                use_cache=True,
-                            )
-                past_key_values = outputs.past_key_values
-                logits= outputs.logits
+        with torch.no_grad():
+            outputs = model(
+                            input_ids,
+                            past_key_values=past_key_values,
+                            use_cache=True,
+                        )
+            past_key_values = outputs.past_key_values
+            logits= outputs.logits
         delta_idx+=1
     pred_token_idx = logits[:, -1, :].argmax(dim=-1).unsqueeze(1)
 
